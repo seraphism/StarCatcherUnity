@@ -36,9 +36,16 @@ public class GameManager : MonoBehaviour
     public TMP_Text messageTitle;
     public TMP_Text messageBody;
 
+    [Header("Efek & Skor Tertinggi (Tantangan Tambahan)")]
+    public AudioSource audioSource;
+    public AudioClip starCatchSound;
+    public ParticleSystem starCatchParticle;
+
     public bool IsRunning { get; private set; }
 
+    const string HighScoreKey = "HighScore";
     int score;
+    int highScore;
     int lives = 3;
     float elapsed;
     float spawnTimer;
@@ -50,8 +57,9 @@ public class GameManager : MonoBehaviour
 
     void Start()
     {
+        highScore = PlayerPrefs.GetInt(HighScoreKey, 0);
         UpdateHud();
-        ShowMessage("Siap menangkap bintang?", "Klik Mulai permainan");
+        ShowMessage("Siap menangkap bintang?", "Klik Mulai permainan\nSkor tertinggi: " + highScore);
         SetStatus("Siap dimainkan.");
     }
 
@@ -92,8 +100,18 @@ public class GameManager : MonoBehaviour
     {
         if (!IsRunning) return;
 
-        if (item.isMeteor) lives--;
-        else score += starScore;
+        if (item.isMeteor)
+        {
+            lives--;
+        }
+        else
+        {
+            score += starScore;
+            if (audioSource != null && starCatchSound != null)
+                audioSource.PlayOneShot(starCatchSound);
+            if (starCatchParticle != null)
+                Instantiate(starCatchParticle, item.transform.position, Quaternion.identity);
+        }
 
         Destroy(item.gameObject);
         UpdateHud();
@@ -123,8 +141,14 @@ public class GameManager : MonoBehaviour
     void EndGame()
     {
         IsRunning = false;
-        ShowMessage("Permainan selesai", "Skor akhir: " + score);
-        SetStatus("Selesai! Skor akhir " + score + ". Tekan Mulai ulang untuk mencoba lagi.");
+        if (score > highScore)
+        {
+            highScore = score;
+            PlayerPrefs.SetInt(HighScoreKey, highScore);
+            PlayerPrefs.Save();
+        }
+        ShowMessage("Permainan selesai", "Skor akhir: " + score + "\nSkor tertinggi: " + highScore);
+        SetStatus("Selesai! Skor akhir " + score + " (Tertinggi: " + highScore + "). Tekan Mulai ulang untuk mencoba lagi.");
         UpdateHud();
     }
 
